@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torque Wrench Design Report</title>
+
+  <!-- All styling lives here. Edit the values to change the look. -->
+  <style>
+    body {
+      font-family: Georgia, serif;
+      line-height: 1.6;
+      max-width: 750px;      /* keeps lines readable */
+      margin: 0 auto;        /* centers the page */
+      padding: 20px;
+      color: #222;
+    }
+    h1, h2, h3 { font-family: Arial, sans-serif; }
+    h2 { border-bottom: 2px solid #ccc; padding-bottom: 4px; margin-top: 40px; }
+    img { max-width: 100%; height: auto; }   /* images shrink on small screens */
+    pre {
+      background: #f4f4f4;
+      padding: 12px;
+      overflow-x: auto;      /* scroll sideways instead of overflowing */
+      font-size: 0.85em;
+    }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+    th { background: #eee; }
+  </style>
+</head>
+
+<body>
+
+  <h1>Torque Wrench Design Report</h1>
+
+  <!-- ===================== 5.1.1 RESULTS ===================== -->
+  <h2>5.1.1 Results</h2>
+
+  <h3>1. Hand calculation of base design</h3>
+  <p>Material: M42 steel. Cantilever beam with a 37.5 lbf tip load (600 in·lbf torque over 16 in).</p>
+
+  <table>
+    <tr><th>Quantity</th><th>Result</th><th>Requirement</th></tr>
+    <tr><td>Maximum normal stress</td><td>35.56 ksi</td><td>-</td></tr>
+    <tr><td>Yield safety factor</td><td>10.41</td><td>&ge; 2</td></tr>
+    <tr><td>Crack growth safety factor</td><td>1.18</td><td>&ge; 2</td></tr>
+    <tr><td>Fatigue safety factor (XS)</td><td>2.83</td><td>&ge; 1.5</td></tr>
+    <tr><td>Tip deflection</td><td>0.4214 in</td><td>-</td></tr>
+  </table>
+
+  <details>
+    <summary>Show Python code</summary>
+    <pre>
+import math
+
+# material
+Su = 370e3        # tensile strength [psi]
+Syt = 370e3       # tensile yield strength [psi]
+Syc = 370e3       # compressive yield strength [psi]
+KIc = 15e3        # fracture toughness [psi*sqrt(in)]
+E = 32e6          # Young's modulus [psi]
+b_material = -0.10
+sigma_f = 15e3
+
+# geometry and load
+M = 600           # torque [in*lbf]
+L = 16            # length [in]
+h = 0.45          # width [in]
+b = 0.50          # thickness [in]
+a = 0.04          # crack length [in]
+N_design = 10**5
+
+# derived
+P = M / L
+I = b * h**3 / 12
+
+# yield
+sigma = 6*P*L / (b*h**2)
+X0 = min(Syt/sigma, Syc/sigma)
+
+# crack growth
+Sg = 6*P*L / (b**2 * h)
+KI = 1.12 * Sg * math.sqrt(math.pi * a)
+X_crack = KIc / KI
+
+# fatigue
+Nf = 0.5 * (sigma/sigma_f)**(1/b_material)
+XN = (N_design/Nf)**b_material
+XS = XN**(-b)
+
+# deflection
+delta = P * L**3 / (3 * E * I)
+    </pre>
+  </details>
+
+  <h3>2. FEM calculation of base design</h3>
+  <p>Maximum displacement (free edge): <strong>0.47 in</strong></p>
+  <p>Maximum normal stress: <strong>96 ksi</strong> (at the extrusion)</p>
+
+  <!-- Put your image files in an "images" folder next to this file. -->
+  <img src="images/base-deformation.png" alt="Total deformation of base design">
+  <img src="images/base-stress.png" alt="Normal stress of base design">
+
+  <h3>Questions</h3>
+  <p><strong>1. How do the FEM and hand calculated maximum normal stresses compare?</strong></p>
+  <p>(Write your answer here.)</p>
+  <p><strong>2. How do the FEM and hand calculated displacements compare?</strong></p>
+  <p>(Write your answer here.)</p>
+
+  <!-- ===================== 5.2.1 WRENCH DESIGN ===================== -->
+  <h2>5.2.1 Wrench Design</h2>
+
+  <h3>1. CAD model</h3>
+  <img src="images/cad-side.png" alt="CAD side view with dimensions">
+  <img src="images/cad-end.png" alt="CAD end view with dimensions">
+
+  <h3>2. Material</h3>
+  <p>
+    The wrench is made of AISI L2 tool steel, tempered at 205 °C. L2 is a low-alloy,
+    oil-hardening cold-work tool steel. The low-temperature temper keeps hardness high,
+    giving high yield and tensile strength, good hardness, and a high elastic modulus,
+    with good toughness and machinability. It has poor hot hardness and wear resistance,
+    so it suits room-temperature use.
+  </p>
+
+  <h3>3. Loads and boundary conditions</h3>
+  <p>
+    A 37.5 lb load was applied at the end of the 16 in wrench to create a 600 in·lbf
+    moment at the other end. A square is extruded at that end, with fixed boundary
+    conditions on its faces.
+  </p>
+
+  <h3>4. Maximum normal stress contour</h3>
+  <img src="images/wrench-stress.png" alt="Normal stress contour of wrench">
+
+  <h3>5. FEM summary</h3>
+  <p>
+    Maximum deflection: <strong>1.67 in</strong> at the end where the force is applied.<br>
+    Maximum normal stress: <strong>0.14 &times; 10<sup>6</sup> psi</strong> at the corners
+    of the extrusion, on the side of the force.
+  </p>
+  <img src="images/wrench-deformation.png" alt="Total deformation of wrench">
+
+  <h3>6. Weight, cost, and material notes</h3>
+  <table>
+    <tr><td>Volume</td><td>1.849 in&sup3;</td></tr>
+    <tr><td>Price</td><td>1.30 &ndash; 1.65 USD/lb</td></tr>
+    <tr><td>Density</td><td>0.281 &ndash; 0.287 lb/in&sup3;</td></tr>
+    <tr><td>Weight</td><td>0.52 &ndash; 0.53 lb</td></tr>
+    <tr><td>Total material cost</td><td>$0.68 &ndash; $0.88</td></tr>
+  </table>
+  <p><strong>Recyclability:</strong> Can be recycled, but material quality degrades.</p>
+  <p><strong>Machinability:</strong> Rated Good (Granta EduPack). The geometry is simple: a small cube can be welded onto a cylinder.</p>
+  <p><strong>Corrosion resistance:</strong> Rated Acceptable in fresh water (Durability).</p>
+
+  <!-- ===================== 5.2.2 REFLECTION ===================== -->
+  <h2>5.2.2 Reflection</h2>
+
+  <h3>1. Other environmental, economic, safety or aesthetic factors</h3>
+  <p>
+    I would add a handle, either by changing the geometry or adding rubber where someone
+    would hold the wrench. I would add branding to grow the business. I would slightly
+    fillet the sharp corners of the extrusion to make it safer to use.
+  </p>
+
+  <h3>2. Additional information, knowledge and skills needed</h3>
+  <p>
+    I need the CAD skills to model the wrench, then model it under different conditions.
+    I would need to know where to source the material and in what form, and how to turn
+    raw material into the designed shape. Finally, I would do a market analysis to set a price.
+  </p>
+
+  <h3>3. Acquiring that knowledge beyond Google and AI</h3>
+  <p>
+    I would ask colleagues where they go with questions, and who could teach me the CAD
+    skills I need. I would ask whether we have a manufacturer we work with and who to
+    contact. Then I would ask the business department for their recommended price.
+  </p>
+
+  <h3>4. Why lifelong learning matters</h3>
+  <p>
+    Technology is always changing, and engineering is about using scientific and technical
+    knowledge to solve problems. If our knowledge is out of date, our solutions will be too.
+    I plan to stay curious about the sciences and keep up with engineering news through media.
+  </p>
+
+</body>
+</html>
