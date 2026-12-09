@@ -10,10 +10,13 @@
     body {
       font-family: Georgia, serif;
       line-height: 1.6;
+      margin: 0;
+      color: #222;
+    }
+    .content {
       max-width: 750px;      /* keeps lines readable */
       margin: 0 auto;        /* centers the page */
       padding: 20px;
-      color: #222;
     }
     h1, h2, h3 { font-family: Arial, sans-serif; }
     h2 { border-bottom: 2px solid #ccc; padding-bottom: 4px; margin-top: 40px; }
@@ -27,10 +30,23 @@
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
     th { background: #eee; }
+    /* Top bar with name */
+    .topbar {
+      background: #222;
+      color: white;
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      padding: 12px 20px;
+      text-align: left;
+    }
   </style>
 </head>
 
 <body>
+
+  <div class="topbar">Jason Ramos</div>
+
+  <div class="content">
 
   <h1>Torque Wrench Design Report</h1>
 
@@ -229,6 +245,8 @@ print(f"    fresh water = {fresh_water_resistance} | machinability = {machinabil
     knowledge to solve problems. If our knowledge is out of date, our solutions will be too.
     I plan to stay curious about the sciences and keep up with engineering news through media.
   </p>
+
+  </div>
 
 </body>
 </html>
