@@ -54,43 +54,88 @@
     <pre>
 import math
 
-# material
-Su = 370e3        # tensile strength [psi]
-Syt = 370e3       # tensile yield strength [psi]
-Syc = 370e3       # compressive yield strength [psi]
-KIc = 15e3        # fracture toughness [psi*sqrt(in)]
-E = 32e6          # Young's modulus [psi]
-b_material = -0.10
-sigma_f = 15e3
+# ---------- material ----------
+name      = "M42 Steel"
+Su        = 370e3      # tensile strength [psi]  (370 ksi)
+Syt       = 370e3      # tensile yield strength [psi]  
+Syc       = 370e3      # compressive yield strength [psi]  
+Se        = 150e3      # fatigue strength at 1e5 cycles, R = -1 [psi]  (150 ksi)
+KIc       = 15e3       # [psi·sqrt(in)]
+E         = 32e6       # Young's modulus [psi]
+nu        = 0.29       # Poisson's ratio
+rho       = 0.29       # density [lb/in^3]
+cost      = 6          # cost [$/lb]
+recyclable             = "yes"
+fresh_water_resistance = "acceptable"
+machinability          = "average"
+b_material = -0.10     # fatigue strength exponent
+sigma_f    = 15e3     # fatigue strength coefficient [psi]
 
-# geometry and load
-M = 600           # torque [in*lbf]
-L = 16            # length [in]
-h = 0.45          # width [in]
-b = 0.50          # thickness [in]
-a = 0.04          # crack length [in]
-N_design = 10**5
+# ---------- geometry &amp; load ----------
+M  = 600              # torque [in·lbf]  (600 in-lbf)
+L  = 16               # length [in]
+h  = 0.45             # width [in]
+b  = 0.50             # thickness [in]
+a  = 0.04             # crack length [in]  
+N_design = 10**5      # required cycles
 
-# derived
-P = M / L
-I = b * h**3 / 12
+# ---------- derived ----------
+P = M / L             # equivalent tip force [lbf]
+I = b*h**3 / 12       # second moment of area [in^4]
 
-# yield
-sigma = 6*P*L / (b*h**2)
-X0 = min(Syt/sigma, Syc/sigma)
+#yield
+sigma = 6*P*L / (b*h**2)          # [psi]
+X0t = Syt / sigma
+X0c = Syc / sigma
+X0  = min(X0t, X0c)
 
-# crack growth
+#crack growth
 Sg = 6*P*L / (b**2 * h)
 KI = 1.12 * Sg * math.sqrt(math.pi * a)
 X_crack = KIc / KI
 
-# fatigue
-Nf = 0.5 * (sigma/sigma_f)**(1/b_material)
+#cyclic
+sigma_a = 6*P*L / (b*h**2)
+Nf = 0.5*(sigma_a/sigma_f)**(1/b_material)
 XN = (N_design/Nf)**b_material
 XS = XN**(-b)
 
-# deflection
-delta = P * L**3 / (3 * E * I)
+#maximum deflection at the free end (x = L)
+delta = P * L**3 / (3 * E * I)    # [in]
+
+# ---------- output ----------
+ksi = 1e-3
+print(f"  {name}  —  cantilever beam, tip load P = M/L")
+print()
+print("  LOADING")
+print(f"    M (torque)      = {M:10.3f} in·lbf")
+print(f"    L (length)      = {L:10.5f} in   ({L/0.0254:.3f} in)")
+print(f"    P (tip force)   = {P:10.1f} lbf   ({P*0.224809:.1f} lbf)")
+print()
+print("  STRESSES")
+print(f"    sigma_max       = {sigma*ksi:10.2f} ksi)")
+print(f"    sigma_a         = {sigma_a*ksi:10.2f} ksi")
+print(f"    KI              = {KI/1e3:10.3f} ksi·√in")
+print()
+print("  SAFETY FACTORS")
+print(f"    X0 tension      = {X0t}   (need &gt;= 2)")
+print(f"    X0 compression  = {X0c}   (need &gt;= 2)")
+print(f"    X0 governing    = {X0}   (need &gt;= 2)")
+print(f"    X crack growth  = {X_crack:10.2f}   (need &gt;= 2)")
+print()
+print("  FATIGUE LIFE")
+print(f"    N_design        = {N_design:10.3e} cycles")
+print(f"    Nf              = {Nf:10.3e} cycles")
+print(f"    XS              = {XS}   (need &gt;= 1.5)")
+print()
+print("  DEFLECTION AT FREE END (x = L)")
+print(f"    I               = {I:10.4e} in^4")
+print(f"                    = {delta:10.5f} in")
+print()
+print("  MATERIAL")
+print(f"    E = {E/1e6:.1f} Msi | nu = {nu} | rho = {rho:.0f} lbm/in^3")
+print(f"    cost = ${cost:.2f}/lbm | recyclable = {recyclable}")
+print(f"    fresh water = {fresh_water_resistance} | machinability = {machinability}")
     </pre>
   </details>
 
@@ -99,21 +144,21 @@ delta = P * L**3 / (3 * E * I)
   <p>Maximum normal stress: <strong>96 ksi</strong> (at the extrusion)</p>
 
   <!-- Put your image files in an "images" folder next to this file. -->
-  <img src="images/base-deformation.png" alt="Total deformation of base design">
-  <img src="images/base-stress.png" alt="Normal stress of base design">
+  <img src="assets/images/base-deformation.png" alt="Total deformation of base design">
+  <img src="assets/images/base-stress.png" alt="Normal stress of base design">
 
   <h3>Questions</h3>
   <p><strong>1. How do the FEM and hand calculated maximum normal stresses compare?</strong></p>
-  <p>(Write your answer here.)</p>
+  <p>The FEM and hand calculated maximum normal stresses are vastly different, this is because of the stress concentrations near the edges of the extrusion. When probing around the extrusion, values similar to those of the hand calculations arise.</p>
   <p><strong>2. How do the FEM and hand calculated displacements compare?</strong></p>
-  <p>(Write your answer here.)</p>
+  <p>The FEM and hand calculated displacements are really close, only off by half of an inch. They may differ by this much because of the effect of stress concentrations near the extrusion and the relatively small amount of nodes.</p>
 
   <!-- ===================== 5.2.1 WRENCH DESIGN ===================== -->
   <h2>5.2.1 Wrench Design</h2>
 
   <h3>1. CAD model</h3>
-  <img src="images/cad-side.png" alt="CAD side view with dimensions">
-  <img src="images/cad-end.png" alt="CAD end view with dimensions">
+  <img src="assets/images/cad-side.png" alt="CAD side view with dimensions">
+  <img src="assets/images/cad-end.png" alt="CAD end view with dimensions">
 
   <h3>2. Material</h3>
   <p>
@@ -132,7 +177,7 @@ delta = P * L**3 / (3 * E * I)
   </p>
 
   <h3>4. Maximum normal stress contour</h3>
-  <img src="images/wrench-stress.png" alt="Normal stress contour of wrench">
+  <img src="assets/images/wrench-stress.png" alt="Normal stress contour of wrench">
 
   <h3>5. FEM summary</h3>
   <p>
@@ -140,7 +185,7 @@ delta = P * L**3 / (3 * E * I)
     Maximum normal stress: <strong>0.14 &times; 10<sup>6</sup> psi</strong> at the corners
     of the extrusion, on the side of the force.
   </p>
-  <img src="images/wrench-deformation.png" alt="Total deformation of wrench">
+  <img src="assets/images/wrench-deformation.png" alt="Total deformation of wrench">
 
   <h3>6. Weight, cost, and material notes</h3>
   <table>
